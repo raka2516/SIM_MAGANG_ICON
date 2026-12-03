@@ -72,6 +72,36 @@ function sendEmail(string $toEmail, string $toName, string $subject, string $htm
         $textBody = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>'], "\n", $htmlBody)));
     }
 
+    // Jika RESEND_API_KEY diisi (mis. di Railway yang memblokir SMTP), kirim lewat HTTPS API Resend.
+    $resendKey = (string)getenv('RESEND_API_KEY');
+    if ($resendKey !== '') {
+        $resendFrom = (string)(getenv('RESEND_FROM_EMAIL') ?: 'onboarding@resend.dev');
+        $payload = json_encode([
+            'from'    => ($fromName !== '' ? $fromName : 'SIM-MAGANG') . " <{$resendFrom}>",
+            'to'      => [$toEmail],
+            'subject' => $subject,
+            'html'    => $htmlBody,
+            'text'    => $textBody,
+        ]);
+        $ctx = stream_context_create(['http' => [
+            'method'        => 'POST',
+            'header'        => "Authorization: Bearer {$resendKey}\r\nContent-Type: application/json\r\n",
+            'content'       => $payload,
+            'timeout'       => 20,
+            'ignore_errors' => true,
+        ]]);
+        $body = @file_get_contents('https://api.resend.com/emails', false, $ctx);
+        $code = 0;
+        if (!empty($http_response_header[0]) && preg_match('/\s(\d{3})\s/', $http_response_header[0], $m)) {
+            $code = (int)$m[1];
+        }
+        if ($code >= 200 && $code < 300) {
+            return ['success' => true, 'message' => 'Email berhasil dikirim.'];
+        }
+        $err = json_decode((string)$body, true)['message'] ?? 'tidak ada respons dari Resend';
+        return ['success' => false, 'message' => 'Gagal mengirim email via Resend: ' . $err];
+    }
+
     // Jika SMTP credentials belum diisi, coba sendmail lokal bila tersedia; jika tidak, beri pesan jelas.
     if (MAIL_USERNAME === '' || MAIL_PASSWORD === '') {
         $sendmailPath = trim((string)ini_get('sendmail_path'));
