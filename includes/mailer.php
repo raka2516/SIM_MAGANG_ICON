@@ -75,9 +75,19 @@ function sendEmail(string $toEmail, string $toName, string $subject, string $htm
     // Jika RESEND_API_KEY diisi (mis. di Railway yang memblokir SMTP), kirim lewat HTTPS API Resend.
     $resendKey = (string)getenv('RESEND_API_KEY');
     if ($resendKey !== '') {
-        $resendFrom = (string)(getenv('RESEND_FROM_EMAIL') ?: 'onboarding@resend.dev');
+        $rawFrom = trim((string)(getenv('RESEND_FROM_EMAIL') ?: 'onboarding@resend.dev'), " \t\n\r\"'");
+        // Terima "email@domain" maupun "Nama <email@domain>"; ambil alamat emailnya saja.
+        if (preg_match('/<([^<>\s]+@[^<>\s]+)>/', $rawFrom, $fm)) {
+            $resendFrom = $fm[1];
+        } else {
+            $resendFrom = $rawFrom;
+        }
+        if (!filter_var($resendFrom, FILTER_VALIDATE_EMAIL)) {
+            return ['success' => false, 'message' => 'RESEND_FROM_EMAIL tidak valid; isi dengan format noreply@domainanda.com.'];
+        }
+        $displayName = trim(preg_replace('/[^\p{L}\p{N} .\-]/u', '', $fromName)) ?: 'SIM-MAGANG';
         $payload = json_encode([
-            'from'    => ($fromName !== '' ? $fromName : 'SIM-MAGANG') . " <{$resendFrom}>",
+            'from'    => "{$displayName} <{$resendFrom}>",
             'to'      => [$toEmail],
             'subject' => $subject,
             'html'    => $htmlBody,
