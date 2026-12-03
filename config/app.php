@@ -6,7 +6,9 @@
 
 define('APP_NAME',    'SIM-MAGANG ICON+');
 define('APP_VERSION', '1.0.0');
-define('APP_URL',     'http://localhost/SIM_MAGANG_ICON+');
+// Di Railway aplikasi ada di root domain, jadi URL dibuat relatif ("").
+define('APP_URL',     getenv('APP_URL') !== false ? rtrim(getenv('APP_URL'), '/')
+    : (getenv('RAILWAY_PUBLIC_DOMAIN') ? '' : 'http://localhost/SIM_MAGANG_ICON+'));
 define('APP_ENV',     'development');
 
 // Timezone
