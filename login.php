@@ -92,6 +92,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <p class="auth-form-subtitle">Masuk ke akun SIM-MAGANG ICON+ Anda</p>
       </div>
 
+      <?= renderFlash() ?>
+
       <?php if ($status === 'pending'): ?>
       <div class="auth-pending-card">
         <div class="auth-pending-icon">⏳</div>
@@ -128,9 +130,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           </div>
         </div>
 
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:20px;">
-          <input type="checkbox" id="remember" name="remember" style="width:16px;height:16px;accent-color:var(--primary);">
-          <label for="remember" style="font-size:14px;color:var(--gray-600);cursor:pointer;">Ingat saya</label>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:20px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="remember" name="remember" style="width:16px;height:16px;accent-color:var(--primary);">
+            <label for="remember" style="font-size:14px;color:var(--gray-600);cursor:pointer;">Ingat saya</label>
+          </div>
+          <a href="forgot_password.php" style="font-size:14px;color:var(--primary);font-weight:600;text-decoration:none;">Lupa password?</a>
         </div>
 
         <button type="submit" class="auth-submit">

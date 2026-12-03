@@ -11,7 +11,7 @@ if (isLoggedIn()) {
 
 $approvedUsers = 0;
 try {
-    $db = getDB();
+    $db = getDB(true);
     $approvedUsers = (int)$db->query("SELECT COUNT(*) FROM users WHERE role = 'user' AND status = 'approved'")->fetchColumn();
 } catch (Throwable $e) {
     $approvedUsers = 0;

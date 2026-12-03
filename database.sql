@@ -94,6 +94,23 @@ CREATE TABLE IF NOT EXISTS `notifications` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------
+-- Tabel: password_resets
+-- Token reset password user via email
+-- ------------------------------------------------
+CREATE TABLE IF NOT EXISTS `password_resets` (
+    `id`         INT AUTO_INCREMENT PRIMARY KEY,
+    `user_id`    INT NOT NULL,
+    `email`      VARCHAR(100) NOT NULL,
+    `token_hash` CHAR(64) NOT NULL,
+    `expires_at` DATETIME NOT NULL,
+    `used_at`    DATETIME DEFAULT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX `idx_token_hash` (`token_hash`),
+    INDEX `idx_email` (`email`),
+    FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------
 -- Seed: Admin default
 -- Email: admin@iconplus.co.id | Password: Admin@123
 -- ------------------------------------------------
