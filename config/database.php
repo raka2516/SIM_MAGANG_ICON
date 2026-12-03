@@ -27,6 +27,7 @@ function getDB(): PDO {
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES   => false,
             ]);
+            initSchemaIfEmpty($pdo);
         } catch (PDOException $e) {
             http_response_code(500);
             die(json_encode([
@@ -37,4 +38,20 @@ function getDB(): PDO {
         }
     }
     return $pdo;
+}
+
+/**
+ * Pertama kali jalan di database kosong (mis. MySQL Railway): impor database.sql.
+ */
+function initSchemaIfEmpty(PDO $pdo): void {
+    if ($pdo->query("SHOW TABLES LIKE 'users'")->fetchColumn()) return;
+    $file = __DIR__ . '/../database.sql';
+    if (!is_file($file)) return;
+    $sql = file_get_contents($file);
+    $sql = preg_replace('/^\s*CREATE DATABASE[^;]*;/mi', '', $sql);
+    $sql = preg_replace('/^\s*USE\s+[^;]*;/mi', '', $sql);
+    foreach (preg_split('/;\s*\n/', $sql) as $stmt) {
+        $stmt = trim(preg_replace('/^\s*--.*$/m', '', $stmt));
+        if ($stmt !== '') $pdo->exec($stmt);
+    }
 }
