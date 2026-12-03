@@ -72,6 +72,43 @@ function sendEmail(string $toEmail, string $toName, string $subject, string $htm
         $textBody = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>'], "\n", $htmlBody)));
     }
 
+    // Jika BREVO_API_KEY diisi, kirim lewat HTTPS API Brevo (cukup verifikasi 1 alamat pengirim, tanpa domain).
+    $brevoKey = (string)getenv('BREVO_API_KEY');
+    if ($brevoKey !== '') {
+        $brevoFrom = trim((string)getenv('BREVO_FROM_EMAIL'), " \t\n\r\"'");
+        if (preg_match('/<([^<>\s]+@[^<>\s]+)>/', $brevoFrom, $bm)) {
+            $brevoFrom = $bm[1];
+        }
+        if (!filter_var($brevoFrom, FILTER_VALIDATE_EMAIL)) {
+            return ['success' => false, 'message' => 'BREVO_FROM_EMAIL belum diisi atau tidak valid; isi dengan alamat pengirim yang sudah diverifikasi di Brevo.'];
+        }
+        $brevoName = trim(preg_replace('/[^\p{L}\p{N} .\-]/u', '', $fromName)) ?: 'SIM-MAGANG';
+        $payload = json_encode([
+            'sender'      => ['name' => $brevoName, 'email' => $brevoFrom],
+            'to'          => [['email' => $toEmail, 'name' => $toName !== '' ? $toName : $toEmail]],
+            'subject'     => $subject,
+            'htmlContent' => $htmlBody,
+            'textContent' => $textBody,
+        ]);
+        $ctx = stream_context_create(['http' => [
+            'method'        => 'POST',
+            'header'        => "api-key: {$brevoKey}\r\nContent-Type: application/json\r\nAccept: application/json\r\n",
+            'content'       => $payload,
+            'timeout'       => 20,
+            'ignore_errors' => true,
+        ]]);
+        $body = @file_get_contents('https://api.brevo.com/v3/smtp/email', false, $ctx);
+        $code = 0;
+        if (!empty($http_response_header[0]) && preg_match('/\s(\d{3})\s/', $http_response_header[0], $m)) {
+            $code = (int)$m[1];
+        }
+        if ($code >= 200 && $code < 300) {
+            return ['success' => true, 'message' => 'Email berhasil dikirim.'];
+        }
+        $err = json_decode((string)$body, true)['message'] ?? 'tidak ada respons dari Brevo';
+        return ['success' => false, 'message' => 'Gagal mengirim email via Brevo: ' . $err];
+    }
+
     // Jika RESEND_API_KEY diisi (mis. di Railway yang memblokir SMTP), kirim lewat HTTPS API Resend.
     $resendKey = (string)getenv('RESEND_API_KEY');
     if ($resendKey !== '') {
