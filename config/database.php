@@ -4,10 +4,11 @@
 // SIM-MAGANG ICON+
 // ============================================
 
-define('DB_HOST',    'localhost');
-define('DB_NAME',    'sim_magang_iconplus');
-define('DB_USER',    'root');
-define('DB_PASS',    '');
+define('DB_HOST',    getenv('MYSQLHOST') ?: 'localhost');
+define('DB_PORT',    getenv('MYSQLPORT') ?: '3306');
+define('DB_NAME',    getenv('MYSQLDATABASE') ?: 'sim_magang_iconplus');
+define('DB_USER',    getenv('MYSQLUSER') ?: 'root');
+define('DB_PASS',    getenv('MYSQLPASSWORD') ?: '');
 define('DB_CHARSET', 'utf8mb4');
 
 /**
@@ -18,8 +19,8 @@ function getDB(): PDO {
     if ($pdo === null) {
         try {
             $dsn = sprintf(
-                'mysql:host=%s;dbname=%s;charset=%s',
-                DB_HOST, DB_NAME, DB_CHARSET
+                'mysql:host=%s;port=%s;dbname=%s;charset=%s',
+                DB_HOST, DB_PORT, DB_NAME, DB_CHARSET
             );
             $pdo = new PDO($dsn, DB_USER, DB_PASS, [
                 PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
